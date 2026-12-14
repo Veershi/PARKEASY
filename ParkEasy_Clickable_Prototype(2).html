@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ParkEasy – Smart Parking Prototype</title>
+<style>
+:root{--navy:#102a43;--teal:#159a91;--ink:#243b53;--muted:#627d98;--bg:#f3f7fa;--line:#d9e4eb;--green:#16845b;--red:#c34d4d;--amber:#a66a00}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Inter,Arial,sans-serif;color:var(--ink)}
+header{background:linear-gradient(120deg,#102a43,#155e75);color:#fff;padding:24px max(20px,calc((100% - 1080px)/2))}
+.brand{font-size:13px;letter-spacing:2px;font-weight:800;color:#a7e5df}.hero{display:flex;justify-content:space-between;gap:20px;align-items:center;flex-wrap:wrap}
+h1{margin:8px 0 5px;font-size:30px}.sub{color:#d6e7ee;margin:0}.pill{border:1px solid #6ebbb5;padding:9px 13px;border-radius:30px;font-size:12px}
+main{max-width:1080px;margin:22px auto;padding:0 18px}.notice{background:#fff8e8;border:1px solid #f1d99c;color:#795400;padding:12px 14px;border-radius:12px;font-size:13px;margin-bottom:18px}
+.toolbar,.panel,.stat{background:white;border:1px solid var(--line);border-radius:15px;box-shadow:0 5px 18px #16324a0a}
+.toolbar{padding:16px;display:flex;gap:12px;align-items:end;flex-wrap:wrap}.field{flex:1;min-width:190px}label{display:block;font-size:12px;color:var(--muted);font-weight:700;margin-bottom:7px}
+select,button{font:inherit;border-radius:9px;padding:11px 13px;border:1px solid var(--line)}select{width:100%;background:white;color:var(--ink)}
+button{cursor:pointer;background:var(--teal);border:0;color:white;font-weight:700}button.secondary{background:#eaf4f4;color:#126d68;border:1px solid #b9dedb}button.dark{background:var(--navy)}button:active{transform:translateY(1px)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:15px 0}.stat{padding:15px}.stat small{color:var(--muted);font-weight:700}.num{font-size:27px;font-weight:800;margin-top:6px}.green{color:var(--green)}.red{color:var(--red)}
+.layout{display:grid;grid-template-columns:1.35fr .85fr;gap:15px}.panel{padding:17px}.panel h2{font-size:17px;margin:0 0 5px}.muted{color:var(--muted);font-size:12px}
+.slots{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:16px}.slot{border:1px solid var(--line);border-radius:11px;padding:12px 8px;text-align:center;background:#f8fbfc}
+.slot.free{border-color:#a9d9c4;background:#effaf4}.slot.busy{border-color:#e9bcbc;background:#fff4f4}.slot .car{font-size:23px}.slot b{display:block;font-size:12px;margin-top:5px}.slot span{font-size:10px;color:var(--muted)}
+.legend{display:flex;gap:15px;flex-wrap:wrap;margin-top:12px;font-size:11px;color:var(--muted)}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+.event{padding:10px 0;border-bottom:1px solid #edf1f4;font-size:12px}.event:last-child{border:0}.event b{display:block;margin-bottom:3px}
+.api{background:#f4f8fb;border-radius:11px;padding:12px;margin-top:13px;font-size:12px;line-height:1.6}.status{font-weight:800;color:var(--green)}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:22px}
+@media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}.slots{grid-template-columns:repeat(3,1fr)}h1{font-size:25px}}
+</style></head>
+<body>
+<header><div class="hero"><div><div class="brand">PARKEASY</div><h1>One app. All malls. Smarter parking.</h1><p class="sub">Check reported vacant spaces and see slot updates in one place.</p></div><div class="pill">SMART PARKING • PROTOTYPE</div></div></header>
+<main>
+<div class="notice"><b>Demo mode:</b> This clickable prototype uses sample sensor data. It is not connected to real mall sensors. Live data requires each mall’s permission and an approved API or IoT gateway integration.</div>
+<section class="toolbar">
+<div class="field"><label for="mall">SELECT A MALL</label><select id="mall"><option value="city">City Centre Mall</option><option value="grand">Grand Plaza Mall</option><option value="metro">Metro Square Mall</option></select></div>
+<div class="field"><label for="floor">PARKING FLOOR</label><select id="floor"><option value="P1">P1 – Basement 1</option><option value="P2">P2 – Basement 2</option></select></div>
+<button class="dark" id="refresh">Refresh status</button>
+</section>
+<section class="stats">
+<div class="stat"><small>TOTAL SLOTS</small><div class="num" id="total">12</div></div>
+<div class="stat"><small>VACANT</small><div class="num green" id="vacant">7</div></div>
+<div class="stat"><small>OCCUPIED</small><div class="num red" id="occupied">5</div></div>
+<div class="stat"><small>AVAILABILITY</small><div class="num" id="percent">58%</div></div>
+</section>
+<div class="layout">
+<section class="panel"><h2>Parking slot map</h2><div class="muted" id="mallname">City Centre Mall • P1</div>
+<div class="slots" id="slots"></div>
+<div class="legend"><span><i class="dot" style="background:#16845b"></i>Vacant</span><span><i class="dot" style="background:#c34d4d"></i>Occupied</span></div>
+</section>
+<aside class="panel"><h2>Try the sensor demo</h2><p class="muted">Simulate a vehicle entering or leaving a parking slot. The demo updates the slot and availability count.</p>
+<label for="slotAction">SELECT SLOT</label><select id="slotAction"></select>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button id="arrive">Vehicle enters</button><button class="secondary" id="leave">Vehicle leaves</button></div>
+<div class="api"><b>Integration status</b><br><span class="status">● Demo data active</span><br>Real sensor connection: Not connected<br>Required: Mall approval + API/gateway + authentication + slot mapping.</div>
+<h2 style="margin-top:18px">Activity updates</h2><div id="log"><div class="event"><b>Prototype started</b>Sample sensor states loaded.</div></div>
+</aside></div>
+</main><footer>ParkEasy • Academic prototype demonstration • Sample data only</footer>
+<script>
+const datasets={
+ city:{P1:[1,0,1,0,0,1,1,0,1,0,1,1],P2:[0,1,0,1,1,0,1,1,0,1,0,1]},
+ grand:{P1:[1,1,0,0,1,0,1,0,0,1,0,1],P2:[1,0,0,1,0,1,0,1,1,0,1,0]},
+ metro:{P1:[0,0,1,1,0,1,0,0,1,1,0,1],P2:[1,1,0,1,0,0,1,0,1,0,1,0]}
+};
+const names={city:"City Centre Mall",grand:"Grand Plaza Mall",metro:"Metro Square Mall"};
+let mall="city",floor="P1",state=JSON.parse(JSON.stringify(datasets));
+const $=id=>document.getElementById(id);
+function log(title,detail){const el=document.createElement("div");el.className="event";const b=document.createElement("b");b.textContent=title;const s=document.createElement("span");s.textContent=detail;el.append(b,s);$("log").prepend(el)}
+function render(){
+ const a=state[mall][floor],free=a.filter(x=>x===1).length,busy=a.length-free;
+ $("total").textContent=a.length;$("vacant").textContent=free;$("occupied").textContent=busy;$("percent").textContent=Math.round(free/a.length*100)+"%";
+ $("mallname").textContent=names[mall]+" • "+floor;
+ $("slots").innerHTML="";$("slotAction").innerHTML="";
+ a.forEach((v,i)=>{const n="A"+String(i+1).padStart(2,"0");const d=document.createElement("div");d.className="slot "+(v?"free":"busy");d.innerHTML=`<div class="car">${v?"✓":"🚗"}</div><b>${n}</b><span>${v?"VACANT":"OCCUPIED"}</span>`;$("slots").append(d);
+ const o=document.createElement("option");o.value=i;o.textContent=n+" – "+(v?"Vacant":"Occupied");$("slotAction").append(o)});
+}
+$("mall").onchange=e=>{mall=e.target.value;render();log("Mall changed",names[mall]+" selected.")};
+$("floor").onchange=e=>{floor=e.target.value;render();log("Floor changed",floor+" selected.")};
+$("refresh").onclick=()=>{render();log("Status refreshed","Displayed the latest sample data in this prototype.")};
+$("arrive").onclick=()=>{let i=+$("slotAction").value;if(state[mall][floor][i]===0){log("No change","Selected slot is already occupied.");return}state[mall][floor][i]=0;render();$("slotAction").value=i;log("Vehicle entered",names[mall]+" / "+floor+" / Slot A"+String(i+1).padStart(2,"0")+" changed to occupied.")};
+$("leave").onclick=()=>{let i=+$("slotAction").value;if(state[mall][floor][i]===1){log("No change","Selected slot is already vacant.");return}state[mall][floor][i]=1;render();$("slotAction").value=i;log("Vehicle left",names[mall]+" / "+floor+" / Slot A"+String(i+1).padStart(2,"0")+" changed to vacant.")};
+render();
+</script></body></html>
